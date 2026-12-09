@@ -9,7 +9,7 @@
 # what it is about to do before every step and asks for confirmation.
 set -uo pipefail
 
-VERSION="0.2.1"
+VERSION="0.2.2"
 CONFIG="${HOMELAB_CONFIG:-$HOME/.config/homelab-remote/config}"
 SELF="$(readlink -f "$0")"
 BIN_DIR="$(dirname "$SELF")"
@@ -311,6 +311,7 @@ step_preflight() {
 
 choose_parts() {
   echo
+  info "Run this wizard on the always-on laptop (the hub). It also sets up the home PC (server) and phone over SSH."
   dim "Remote AI (use the server's GPU and models from anywhere) - coming soon"
   mapfile -t PARTS < <(choose_many "What do you want to set up? (space to toggle, enter to confirm)" \
     Laptop Server Camera Phone)
@@ -690,7 +691,10 @@ echo "Enter the password of $me on the laptop once:"
 echo "command=\"$gate\",restrict,pty \$(cat ~/.ssh/homelab_phone.pub)" | ssh -o StrictHostKeyChecking=accept-new $me@$ip "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys"
 for p in $widgets; do
   n=\${p%%:*}; c=\${p#*:}
-  printf '#!/data/data/com.termux/files/usr/bin/bash\nssh -t -i ~/.ssh/homelab_phone $me@$ip "%s"\nsleep 3\nexit\n' "\$c" > ~/.shortcuts/"\$n"
+  w="sleep 3"
+  # Status and camera print something to read or copy (snapshot, rtsp link): keep the window until Enter.
+  case "\$c" in "pc status"|"camera on") w="read -rp 'Press Enter to close ' _" ;; esac
+  printf '#!/data/data/com.termux/files/usr/bin/bash\nssh -t -i ~/.ssh/homelab_phone $me@$ip "%s"\n%s\nexit\n' "\$c" "\$w" > ~/.shortcuts/"\$n"
   chmod +x ~/.shortcuts/"\$n"
 done
 echo "Done. Add the Termux:Widget widget to your home screen."

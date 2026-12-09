@@ -35,16 +35,28 @@ countdown and the password prompt are visible on the phone.
 ```bash
 LAPTOP="<laptop-user>@<laptop-ip>"
 mkdir -p ~/.shortcuts
-for pair in "PC On:pc on" "PC Off:pc off" "PC Restart:pc restart" "PC Status:pc status" \
-            "Camera On:camera on" "Camera Off:camera off"; do
+for pair in "PC On:pc on" "PC Off:pc off" "PC Restart:pc restart" \
+            "Camera Off:camera off"; do
   name=${pair%%:*}
   c=${pair#*:}
   printf '#!/data/data/com.termux/files/usr/bin/bash\nssh -t -i ~/.ssh/homelab_phone %s "%s"\nsleep 3\nexit\n' \
     "$LAPTOP" "$c" > ~/.shortcuts/"$name"
   chmod +x ~/.shortcuts/"$name"
 done
+# PC Status and Camera On keep the window open until Enter (process snapshot, rtsp:// link to copy)
+for pair in "PC Status:pc status" "Camera On:camera on"; do
+  printf '#!/data/data/com.termux/files/usr/bin/bash\nssh -t -i ~/.ssh/homelab_phone %s "%s"\nread -rp "Press Enter to close " _\nexit\n' \
+    "$LAPTOP" "${pair#*:}" > ~/.shortcuts/"${pair%%:*}"
+done
+chmod +x ~/.shortcuts/*
 ls ~/.shortcuts
 ```
+
+**Camera On** prints the link and waits for Enter, so you can select and copy it.
+
+**Already have the widgets?** Re-run the phone part of `homelab setup` on the laptop
+(step 6, answer yes to "Link a phone again") and paste the new line in Termux, so the
+widgets are regenerated.
 
 Long-press the home screen > **Widgets** > **Termux:Widget**, then tap the refresh icon.
 
@@ -69,7 +81,8 @@ detaches and leaves everything running.
 
 Run `camera on 1` on the laptop once and copy the `rtsp://` link. In VLC choose
 **More > New stream** and paste it. The link never changes, so after that the flow is:
-**Camera On** widget > password > tap the saved stream in VLC.
+**Camera On** widget > password > copy the link from the window (or tap the saved stream in VLC) > Enter
+
 
 The link contains the stream password. Move it with KDE Connect or LocalSend,
 not through a chat app.
