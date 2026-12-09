@@ -24,6 +24,16 @@ $ pc on                # wake the server, wait until it answers
 $ dev                  # jump into a tmux session on it (mosh)
 ```
 
+## Which device does what
+
+| Role | Device | Install / run | Follow |
+|---|---|---|---|
+| Remote control | Phone | Termux + Termux:Widget; the widgets are created by `homelab setup` on the laptop | [docs/setup-phone.md](docs/setup-phone.md) |
+| Hub | Always-on laptop or small server | `homelab-remote` package (or `./install.sh laptop`), then `homelab setup`; runs `pc`, `dev`, `camera`, `pc-phone` and sends Wake-on-LAN | [docs/setup-laptop.md](docs/setup-laptop.md) |
+| Target | Desktop PC (the "server") | Only `pc-remote` and the firewall/SSH rules, installed by the wizard over SSH (or `./install.sh server`) | [docs/setup-server.md](docs/setup-server.md) |
+
+Run `homelab setup` on the **hub laptop**; you do not need to install anything by hand on the phone or the PC.
+
 ## How it fits together
 
 Everything runs over [Tailscale](https://tailscale.com); no ports are opened to the internet.
@@ -60,8 +70,8 @@ cd homelab-remote
 | Command | Runs on | What it does |
 |---|---|---|
 | `pc on` | laptop | Wakes the server with Wake-on-LAN and waits until it is reachable |
-| `pc off` / `pc restart` | laptop | Countdown, optional warning if Ollama has models loaded, then shut down / restart |
-| `pc status` | laptop | Shows whether the server is up (`--json` for scripts) |
+| `pc off` / `pc restart` | laptop | Countdown, then shut down / restart |
+| `pc status` | laptop | Shows whether the server is up and offers a read-only `top` snapshot (`--json` for scripts) |
 | `dev [name]` | laptop | Attaches to a persistent tmux session on the server via mosh, waking it first |
 | `camera on [min]` / `off` / `status` | laptop | Streams the webcam (+ mic) as password-protected RTSP, auto-off after a timeout |
 | Phone widgets | phone | One-tap buttons that call the laptop; every tap asks for the laptop's password |
@@ -72,7 +82,7 @@ cd homelab-remote
 - **Tailscale only.** Every port (SSH, mosh, RTSP) is allowed on the `tailscale0`
   interface only. Nothing is exposed to the LAN or the internet.
 - **Restricted keys.** The laptop's control key can only run `pc-remote` on the server
-  (poweroff, reboot, ping, Ollama status). The phone's key can only run `pc-phone`
+  (poweroff, reboot, ping, a read-only `top` snapshot). The phone's key can only run `pc-phone`
   on the laptop. A stolen key cannot open a shell.
 - **Password gate.** `pc-phone` asks for the laptop's login password on every command,
   so an unlocked phone is not enough.
