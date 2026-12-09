@@ -94,7 +94,6 @@ cmd_check() {
   echo "sshd=$(systemctl is-active sshd 2>/dev/null || systemctl is-active ssh 2>/dev/null || true)"
   echo "ufw=$( { command -v ufw >/dev/null && systemctl is-active ufw 2>/dev/null; } || echo absent)"
   echo "pkg=$( { command -v pacman >/dev/null && echo pacman; } || { command -v apt-get >/dev/null && echo apt; } || echo unknown)"
-  echo "ollama=$(curl -fs --max-time 2 http://127.0.0.1:11434/api/version >/dev/null 2>&1 && echo yes || echo no)"
 }
 
 user_apply() {

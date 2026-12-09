@@ -18,7 +18,6 @@ DEV_KEY="$HOME/.ssh/homelab_dev"           # full key for dev sessions (use a pa
 BOOT_TIMEOUT=150                # seconds to wait for the server to boot
 DOWN_TIMEOUT=90                 # seconds to wait for the server to shut down
 COUNTDOWN=10                    # countdown before off / restart
-OLLAMA_CHECK="yes"              # warn before shutdown if Ollama has models loaded
 
 # -- dev ------------------------------------------------------------------
 PROJECTS_DIR=""                 # project folder on the server, e.g. /home/you/Projects

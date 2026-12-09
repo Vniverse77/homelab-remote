@@ -8,3 +8,6 @@ packaging/aur/*.tar.gz
 packaging/aur/*.pkg.tar.zst
 packaging/aur/src/
 packaging/aur/pkg/
+
+# Local project notes (never commit)
+notes/

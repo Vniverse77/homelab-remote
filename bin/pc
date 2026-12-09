@@ -10,9 +10,9 @@ usage() {
 Usage: pc <command> [--yes] [--json]
 
   on        Wake the server with Wake-on-LAN
-  off       Shut down the server (countdown + optional Ollama warning)
-  restart   Restart the server (countdown + optional Ollama warning)
-  status    Show whether the server is up (and loaded Ollama models)
+  off       Shut down the server (countdown)
+  restart   Restart the server (countdown)
+  status    Show whether the server is up (offers a process snapshot)
 
   --yes     Skip the countdown and warning
   --json    Print status as JSON
@@ -36,7 +36,6 @@ load_config() {
   BOOT_TIMEOUT="${BOOT_TIMEOUT:-150}"
   DOWN_TIMEOUT="${DOWN_TIMEOUT:-90}"
   COUNTDOWN="${COUNTDOWN:-10}"
-  OLLAMA_CHECK="${OLLAMA_CHECK:-yes}"
   LOCK="${XDG_RUNTIME_DIR:-/tmp}/homelab-pc.lock"
 
   if is_local_ip "$SERVER_IP"; then
@@ -75,18 +74,6 @@ is_up() {
   tailscale ping -c 3 --timeout=3s "$SERVER_IP" &>/dev/null
 }
 
-# Prints currently loaded Ollama models, one per line (empty if none)
-ollama_models() {
-  [[ $OLLAMA_CHECK == yes ]] || return 0
-  remote ollama-ps 2>/dev/null | python3 -c '
-import json, sys
-try:
-    for m in json.load(sys.stdin).get("models", []):
-        print(m.get("name", "?"))
-except Exception:
-    pass'
-}
-
 # $1 = up | down, $2 = timeout in seconds
 wait_for() {
   local want=$1 limit=$2 start=$SECONDS
@@ -100,15 +87,9 @@ wait_for() {
   return 1
 }
 
-# Countdown + Ollama warning. Skipped with --yes.
+# Countdown. Skipped with --yes.
 confirm() {
   (( YES )) && return 0
-  local models
-  models=$(ollama_models)
-  if [[ -n $models ]]; then
-    echo "[!] Ollama has models loaded:"
-    while IFS= read -r m; do echo "    - $m"; done <<<"$models"
-  fi
   echo "Server will $1 in $COUNTDOWN seconds. Press Ctrl+C to cancel."
   local s
   for (( s = COUNTDOWN; s > 0; s-- )); do
@@ -181,31 +162,32 @@ cmd_restart() {
 }
 
 cmd_status() {
-  local up=false models=""
-  if is_up; then up=true; models=$(ollama_models); fi
+  local up=false
+  is_up && up=true
 
   if (( JSON )); then
-    UP="$up" MODELS="$models" python3 -c '
-import json, os
-print(json.dumps({
-    "up": os.environ["UP"] == "true",
-    "models": [m for m in os.environ["MODELS"].splitlines() if m],
-}))'
+    printf '{"up": %s}\n' "$up"
     return 0
   fi
 
-  if [[ $up == true ]]; then
-    echo "Server is up ($SERVER_IP)"
-    if [[ $OLLAMA_CHECK == yes ]]; then
-      if [[ -n $models ]]; then
-        echo "Ollama models loaded:"
-        while IFS= read -r m; do echo "  - $m"; done <<<"$models"
-      else
-        echo "No Ollama models loaded."
-      fi
-    fi
-  else
+  if [[ $up == false ]]; then
     echo "Server is off."
+    return 0
+  fi
+  echo "Server is up ($SERVER_IP)"
+
+  # Offer a read-only process snapshot (interactive terminals only).
+  # Deliberately not btop: btop can kill processes and cannot be made
+  # read-only, and the restricted key must stay harmless.
+  [[ -t 0 && -t 1 ]] || return 0
+  local ans
+  read -r -p "Show a server snapshot (top)? [y/N] " ans || return 0
+  [[ $ans == [eEyY]* ]] || return 0
+  local out
+  if out=$(remote top 2>&1) && [[ -n $out ]]; then
+    printf '%s\n' "$out"
+  else
+    echo "Could not read the server snapshot. Update pc-remote on the server (homelab setup)."
   fi
 }
 
